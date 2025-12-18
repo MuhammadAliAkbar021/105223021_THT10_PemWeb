@@ -1,0 +1,106 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Menu;
+use Illuminate\Http\Request;
+
+class MenuController extends Controller
+{
+    // GET /api/menus
+    public function index()
+    {
+        $menus = Menu::with('restoran')->get();
+
+        return response()->json([
+            'success' => true,
+            'data' => $menus
+        ]);
+    }
+
+    // POST /api/menus
+    public function store(Request $request)
+    {
+        $request->validate([
+            'restoran_id' => 'required|exists:restorans,id',
+            'nama' => 'required|string|min:3|max:255',
+            'harga' => 'required|integer|min:1000',
+            'jumlah' => 'required|integer|min:1'
+        ]);
+
+        $menu = Menu::create($request->all());
+        $menu->load('restoran');
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Menu berhasil ditambahkan',
+            'data' => $menu
+        ]);
+    }
+
+    // GET /api/menus/{id}
+    public function show($id)
+    {
+        $menu = Menu::with('restoran')->find($id);
+
+        if (!$menu) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Menu tidak ditemukan'
+            ], 404);
+        }
+
+        return response()->json([
+            'success' => true,
+            'data' => $menu
+        ]);
+    }
+
+    // PUT /api/menus/{id}
+    public function update(Request $request, $id)
+    {
+        $menu = Menu::find($id);
+
+        if (!$menu) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Menu tidak ditemukan'
+            ], 404);
+        }
+
+        $request->validate([
+            'nama' => 'sometimes|string|min:3|max:255',
+            'harga' => 'sometimes|integer|min:1000',
+            'jumlah' => 'sometimes|integer|min:1'
+        ]);
+
+        $menu->update($request->all());
+        $menu->load('restoran');
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Menu berhasil diupdate',
+            'data' => $menu
+        ]);
+    }
+
+    // DELETE /api/menus/{id}
+    public function destroy($id)
+    {
+        $menu = Menu::find($id);
+
+        if (!$menu) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Menu tidak ditemukan'
+            ], 404);
+        }
+
+        $menu->delete();
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Menu berhasil dihapus'
+        ]);
+    }
+}
